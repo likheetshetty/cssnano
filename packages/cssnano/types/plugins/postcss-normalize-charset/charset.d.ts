@@ -62,8 +62,10 @@ export declare function charsetVisit(records: BlockRecords, context: RunContext,
  */
 export declare function rescanNonAscii(records: BlockRecords, context: RunContext, scan: CharsetScan): void;
 /**
- * Removes the top-level charsets. A stylesheet with non-ASCII text keeps the
- * first charset at the top, or adds one when `add` is not false. The new
+ * Removes the top-level charsets, except one that may keep apart two runs of
+ * declarations; a charset at the head separates none. A stylesheet with
+ * non-ASCII text has the first charset at the top, or a new one when `add` is
+ * not false. The new
  * entry takes the first charset's prelude and spellings, and the template of
  * the first entry with non-ASCII text, whose source its node takes. The
  * separator after the first charset is read before the removal.

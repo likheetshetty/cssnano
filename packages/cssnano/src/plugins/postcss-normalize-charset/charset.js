@@ -7,7 +7,7 @@ import {
 } from '../../ir/blockRecord.js';
 import { placeStatementBefore } from '../../ir/arenaEdits.js';
 import { writeBefore } from '../../ir/rawEdits.js';
-import { remove } from '../../ir/treeEdits.js';
+import { remove, removeUnlessSeparator } from '../../ir/treeEdits.js';
 import { tokensText } from '../../values/tokensText.js';
 import { holdsNonAscii } from '../../values/nonAscii.js';
 
@@ -196,8 +196,10 @@ export function rescanNonAscii(records, context, scan) {
 }
 
 /**
- * Removes the top-level charsets. A stylesheet with non-ASCII text keeps the
- * first charset at the top, or adds one when `add` is not false. The new
+ * Removes the top-level charsets, except one that may keep apart two runs of
+ * declarations; a charset at the head separates none. A stylesheet with
+ * non-ASCII text has the first charset at the top, or a new one when `add` is
+ * not false. The new
  * entry takes the first charset's prelude and spellings, and the template of
  * the first entry with non-ASCII text, whose source its node takes. The
  * separator after the first charset is read before the removal.
@@ -215,7 +217,10 @@ export function decideCharset(records, context, scan, opts) {
   const next = firstIsHead ? links.nextSibling(first) : -1;
   const separator = next === -1 ? null : records.entry(next).before;
   const firstBefore = first === -1 ? null : records.entry(first).before;
-  for (const index of charsets) remove(records, index);
+  for (const index of charsets) {
+    if (index === links.firstChild(root.index)) remove(records, index);
+    else removeUnlessSeparator(records, context.tokenLists, index);
+  }
   if (nonAscii === -1) return;
   if (first === -1 && opts.add === false) return;
 

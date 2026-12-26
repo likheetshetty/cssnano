@@ -127,7 +127,7 @@ class DiscardWalk {
    * A set is created on first use; most conditions declare no layer.
    * @type {(Set<number> | undefined)[]}
    */
-  scopes = [undefined];
+  scopes = [];
 
   /**
    * The sublayer ids of each layer by name segment, indexed by layer id. Id 0
@@ -243,11 +243,11 @@ class DiscardWalk {
   /**
    * @param {ArenaIndex} index
    * @param {number} parentId id of the enclosing layer, 0 outside layers
-   * @param {boolean} [apart] whether the entry's container keeps its runs of
+   * @param {boolean} apart whether the entry's container keeps its runs of
    * declarations apart
    * @return {void}
    */
-  discardEmpty(index, parentId = 0, apart = false) {
+  discardEmpty(index, parentId, apart) {
     const { records, context } = this;
     const record = records.entry(index);
     const hasChildren = record.kind === RULE || record.kind === AT_RULE_BLOCK;
@@ -309,13 +309,11 @@ class DiscardWalk {
  * @return {void}
  */
 export function discardEmptyRecords(records, context, visitor) {
-  const walk = new DiscardWalk(records, context, visitor);
-  const { links, root } = records;
-  for (let entry = links.firstChild(root.index); entry !== -1;) {
-    const next = links.nextSibling(entry);
-    walk.discardEmpty(entry);
-    entry = next;
-  }
+  new DiscardWalk(records, context, visitor).walkChildren(
+    records.root.index,
+    false,
+    0
+  );
 }
 
 /**

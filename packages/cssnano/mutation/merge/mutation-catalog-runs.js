@@ -58,6 +58,18 @@ export const mutations = [
     replace: '    } else {',
   },
   {
+    name: 'a top-level charset between two runs is removed',
+    target: source('plugins/postcss-normalize-charset/charset.js'),
+    find: '    else removeUnlessSeparator(records, context.tokenLists, index);',
+    replace: '    else remove(records, index);',
+  },
+  {
+    name: 'a charset at the head stays as a separator',
+    target: source('plugins/postcss-normalize-charset/charset.js'),
+    find: '    if (index === links.firstChild(root.index)) remove(records, index);\n    else ',
+    replace: '    ',
+  },
+  {
     name: 'the longhand merge reads across an empty rule',
     target: source('merge/longhand/recordDeclarations.js'),
     find: '      (record.kind === RULE &&\n        keepsRunsApart(records, context.tokenLists, container))',
