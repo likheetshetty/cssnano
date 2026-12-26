@@ -7,6 +7,7 @@ import {
   mergeOracleDifference,
 } from './lib/mergeOracle.js';
 import { checkCascade, generateCascadeCases } from './lib/fuzzCascade.js';
+import { generateRunCases } from './lib/fuzzRuns.js';
 import { onlyTransform } from '../../../test/merge/onlyTransform.js';
 // Turns the consistency checks on for the process, so a stale record or key
 // throws at the next read instead of quietly producing the same output.
@@ -45,6 +46,22 @@ const focusedResetCases = [
   '@media print{p.a{border-block-start-style:solid;grid-row-end:a}}p{border-inline-start-color:red;column-rule-style:dotted}.a.b{border-inline-width:1px 2px;overscroll-behavior-y:none!important;outline-color:currentcolor}@media print{.c#i{justify-items:left;justify-self:auto}}p.a,.c#i{all:initial}div p.b{border-block-end-style:dotted;border-block-start-style:solid;grid-row-end:a}@media print{#i,.a.b{border-block-start-style:solid}}.c{justify-items:left;justify-self:auto}',
 ];
 
+/**
+ * Computed styles and output growth. Serving `output` for every pass leaves
+ * out the second-pass check.
+ *
+ * @param {string} input
+ * @param {string} output
+ * @return {string | undefined}
+ */
+function checkCascadeOutput(input, output) {
+  const failure = checkCascade(input, () => ({
+    css: output,
+    terminated: false,
+  }));
+  return failure && `${failure.reason} ${failure.detail ?? ''}`.trim();
+}
+
 export const suites = [
   {
     name: 'family',
@@ -75,6 +92,18 @@ export const suites = [
     check: mergeOracleDifference,
   },
   {
+    name: 'runs',
+    /**
+     * @param {number} seed
+     * @param {number} count
+     * @return {string[]}
+     */
+    generate: (seed, count) =>
+      generateRunCases(seed, count).map(({ css }) => css),
+    run: runPreset,
+    check: checkCascadeOutput,
+  },
+  {
     name: 'cascade',
     /**
      * @param {number} seed
@@ -91,21 +120,7 @@ export const suites = [
      */
     run: (input) =>
       postcss([mergeRules]).process(input, { from: undefined }).css,
-    /**
-     * Computed styles and output growth. Serving `output` for every pass
-     * leaves the second-pass check to `checkRun`.
-     *
-     * @param {string} input
-     * @param {string} output
-     * @return {string | undefined}
-     */
-    check: (input, output) => {
-      const failure = checkCascade(input, () => ({
-        css: output,
-        terminated: false,
-      }));
-      return failure && `${failure.reason} ${failure.detail ?? ''}`.trim();
-    },
+    check: checkCascadeOutput,
     /**
      * @param {string} input
      * @param {string} output
