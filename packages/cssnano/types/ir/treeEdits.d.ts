@@ -18,6 +18,7 @@ import type MergeState from '../merge/rules/mergeState.js';
  * Takes an entry out of its parent's records at once. The PostCSS child list
  * catches up at write-back. When the entry leads the stylesheet, the whitespace
  * it held passes to the entry after it, as the PostCSS node removal leaves it.
+ * A rule that loses its last nested rule or at-rule becomes plain.
  *
  * @param {BlockRecords} records
  * @param {ArenaIndex} index the index of the rule, the block of the at-rule, or another entry

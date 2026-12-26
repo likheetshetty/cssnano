@@ -1,6 +1,6 @@
-import { DECLARATION } from './blockRecord.js';
+import { DECLARATION, isRuleOrAtRuleKind, RULE } from './blockRecord.js';
 import { declarationIsEqual } from './declarations.js';
-import { appendChild } from './arenaEdits.js';
+import { appendChild, writeContainerContext } from './arenaEdits.js';
 import { receivingDeclarations } from './declarationCache.js';
 
 /** @import {DeclarationRecord} from './declarationRecord.js' */
@@ -22,17 +22,57 @@ import { receivingDeclarations } from './declarationCache.js';
  * Takes an entry out of its parent's records at once. The PostCSS child list
  * catches up at write-back. When the entry leads the stylesheet, the whitespace
  * it held passes to the entry after it, as the PostCSS node removal leaves it.
+ * A rule that loses its last nested rule or at-rule becomes plain.
  *
  * @param {BlockRecords} records
  * @param {ArenaIndex} index the index of the rule, the block of the at-rule, or another entry
  * @return {void}
  */
 export function remove(records, index) {
-  if (records.links.firstChild(records.root.index) === index) {
-    const next = records.links.nextSibling(index);
+  const { links } = records;
+  const parent = links.parentOf(index);
+  const prev = links.prevSibling(index);
+  const next = links.nextSibling(index);
+  if (links.firstChild(records.root.index) === index) {
     if (next !== -1) records.entry(next).before = records.entry(index).before;
   }
   records.detach(index);
+  if (parent === -1 || !isRuleOrAtRuleKind(records.entry(index).kind)) return;
+  const holder = records.container(parent);
+  if (
+    holder?.kind === RULE &&
+    holder.context !== -1 &&
+    !nestsAround(records, prev, next)
+  ) {
+    writeContainerContext(holder, -1);
+  }
+}
+
+/**
+ * Whether a rule or an at-rule stands on either side of a gap in a chain. The
+ * search widens on both sides at once, so removing the nested entries of a
+ * rule one after another, in either direction, takes linear time.
+ *
+ * @param {BlockRecords} records
+ * @param {ArenaIndex | -1} prev the entry before the gap
+ * @param {ArenaIndex | -1} next the entry after the gap
+ * @return {boolean}
+ */
+function nestsAround(records, prev, next) {
+  const { links } = records;
+  let before = prev;
+  let after = next;
+  while (before !== -1 || after !== -1) {
+    if (before !== -1) {
+      if (isRuleOrAtRuleKind(records.entry(before).kind)) return true;
+      before = links.prevSibling(before);
+    }
+    if (after !== -1) {
+      if (isRuleOrAtRuleKind(records.entry(after).kind)) return true;
+      after = links.nextSibling(after);
+    }
+  }
+  return false;
 }
 
 /**

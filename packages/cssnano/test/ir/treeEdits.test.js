@@ -75,7 +75,7 @@ test('adopt should move the declarations of the source into the target and its a
   // ancestors are read once the source is removed.
   remove(
     state.records,
-    blockRecordOf(state.records, /** @type {Container} */ (other))
+    blockRecordOf(state.records, /** @type {Container} */ (other)).index
   );
   writeBack(state.records, nodesOf(state.records), state.tokenLists);
 
@@ -364,3 +364,36 @@ test('appendToDeclarations should walk the chain of the receiving rule once, how
     writes: { rebuilds: 1, walked: size },
   });
 });
+
+test('removing the last nested entry of a rule leaves the rule plain', () => {
+  const { root, state } = setup('a{color:red;b{top:0}left:0}');
+  const parent = /** @type {Rule} */ (root.first);
+  const record = ruleRecordOf(state.records, parent);
+
+  remove(
+    state.records,
+    ruleRecordOf(state.records, /** @type {Rule} */ (parent.nodes[1])).index
+  );
+
+  assert.equal(record.context, -1);
+});
+
+for (const [place, position] of /** @type {const} */ ([
+  ['before', 2],
+  ['after', 0],
+])) {
+  test(`removing a nested entry keeps the context of a rule that nests another ${place} it`, () => {
+    const { root, state } = setup('a{b{top:0}color:red;c{top:0}}');
+    const parent = /** @type {Rule} */ (root.first);
+    const record = ruleRecordOf(state.records, parent);
+    const { context } = record;
+
+    remove(
+      state.records,
+      ruleRecordOf(state.records, /** @type {Rule} */ (parent.nodes[position]))
+        .index
+    );
+
+    assert.equal(record.context, context);
+  });
+}

@@ -143,7 +143,7 @@ function dedupeDeclaration(run, entry, scope) {
 /**
  * A rule first dedupes its declarations against the rules of its selector in
  * the scope. Then, when it nests, it dedupes its children against a scope of
- * its own, and a rule that nests nothing after that is plain.
+ * its own.
  *
  * @param {Run} run
  * @param {RuleRecord} rule
@@ -186,26 +186,9 @@ function dedupeRule(run, rule, scope, wantIds) {
   // The second walk visits the declarations too; the ones that survived the
   // first are distinct, so it removes none of them.
   const childIds = dedupeEntries(run, rule, {}, wantIds);
-  if (hasContainers && !hasNestedEntry(records, rule)) rule.context = -1;
   return wantIds && childIds
     ? containerId(run.keys, run.layered, rule, childIds)
     : 0;
-}
-
-/**
- * @param {BlockRecords} records
- * @param {RuleRecord} rule
- * @return {boolean} whether a rule or an at-rule is still linked in the rule
- */
-function hasNestedEntry(records, rule) {
-  for (
-    let index = records.links.firstChild(rule.index);
-    index !== -1;
-    index = records.links.nextSibling(index)
-  ) {
-    if (isRuleOrAtRule(records.entry(index))) return true;
-  }
-  return false;
 }
 
 /**
