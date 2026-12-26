@@ -46,9 +46,11 @@ export declare function writtenTextHoldsNonAscii(context: RunContext, record: De
  * @param {RunContext} context
  * @param {ArenaIndex} index
  * @param {CharsetScan} scan
+ * @param {boolean} [apart] whether the entry's container keeps its runs of
+ * declarations apart, so that a nested charset stays
  * @return {void}
  */
-export declare function charsetVisit(records: BlockRecords, context: RunContext, index: ArenaIndex, scan: CharsetScan): void;
+export declare function charsetVisit(records: BlockRecords, context: RunContext, index: ArenaIndex, scan: CharsetScan, apart?: boolean): void;
 /**
  * Finds the first candidate that is still at the top and still has non-ASCII
  * text, once the transforms after the walk have removed what they remove.

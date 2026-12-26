@@ -65,6 +65,7 @@ function groupsOf(css) {
     );
     if (shared.length === 0) continue;
     const { intersection, claimedIndices } = filterRuleIntersections(
+      mergeState.tokenLists,
       shared,
       [...declarationsOf(mergeState.records, rule(first).index)],
       [...declarationsOf(mergeState.records, rule(second).index)]

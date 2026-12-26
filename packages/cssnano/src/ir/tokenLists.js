@@ -1,4 +1,6 @@
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
+import { isTokenIdent } from '@csstools/css-tokenizer';
+import asciiLowerCase from '../utils/asciiLowerCase.js';
 
 /**
  * The index of a token list, which is the id of a selector whose tokens it
@@ -6,6 +8,20 @@
  *
  * @typedef {number & {readonly brand: unique symbol}} TokenListId
  */
+
+const REVERT_RULE = 'revert-rule';
+
+/**
+ * @param {CSSToken} token
+ * @return {boolean} whether the token is the `revert-rule` keyword
+ */
+function isRevertRule(token) {
+  return (
+    isTokenIdent(token) &&
+    token[4].value.length === REVERT_RULE.length &&
+    asciiLowerCase(token[4].value) === REVERT_RULE
+  );
+}
 
 /**
  * The token lists of one run, each at its index. A selector's id is the index
@@ -30,6 +46,14 @@ export class TokenLists {
    * @type {boolean[]}
    */
   #commentStarts = [];
+  /**
+   * Whether each list holds the `revert-rule` keyword, also inside `var()` or
+   * `if()`, so the fact goes wherever the value goes.
+   *
+   * @type {boolean[]}
+   */
+  #revertRules = [];
+  #holdsAnyRevertRule = false;
 
   /** @return {number} the number of lists pushed so far */
   get length() {
@@ -43,11 +67,13 @@ export class TokenLists {
   push(tokens) {
     let length = 0;
     let commentStart = false;
+    let revertRule = false;
     // The last character of the text so far, since `/*` can span two tokens.
     let last = '';
     for (const token of tokens) {
       const text = token[1];
       length += text.length;
+      if (isRevertRule(token)) revertRule = true;
       if (text.length === 0) continue;
       if (text.includes('/*') || (last === '/' && text[0] === '*')) {
         commentStart = true;
@@ -56,6 +82,8 @@ export class TokenLists {
     }
     this.#textLengths.push(length);
     this.#commentStarts.push(commentStart);
+    this.#revertRules.push(revertRule);
+    if (revertRule) this.#holdsAnyRevertRule = true;
     return /** @type {TokenListId} */ (this.#lists.push(tokens) - 1);
   }
 
@@ -73,6 +101,19 @@ export class TokenLists {
    */
   holdsCommentStart(index) {
     return this.#commentStarts[index];
+  }
+
+  /**
+   * @param {TokenListId} index an index that `push` returned
+   * @return {boolean} whether the list holds the `revert-rule` keyword
+   */
+  holdsRevertRule(index) {
+    return this.#revertRules[index];
+  }
+
+  /** @return {boolean} whether any list pushed so far holds `revert-rule` */
+  get holdsAnyRevertRule() {
+    return this.#holdsAnyRevertRule;
   }
 
   /**

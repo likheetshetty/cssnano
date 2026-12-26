@@ -1,7 +1,9 @@
+import type { TokenLists } from './tokenLists.js';
 import type { BlockRecords } from './blockRecords.js';
 import type { ArenaIndex } from './blockRecord.js';
 import type MergeState from '../merge/rules/mergeState.js';
 /** @import {DeclarationRecord} from './declarationRecord.js' */
+/** @import {TokenLists} from './tokenLists.js' */
 /** @import {BlockRecords} from './blockRecords.js' */
 /** @import {BlockRecord, NodeEntry} from './blockRecord.js' */
 /** @import {RuleRecord} from './ruleRecord.js' */
@@ -25,6 +27,17 @@ import type MergeState from '../merge/rules/mergeState.js';
  * @return {void}
  */
 export declare function remove(records: BlockRecords, index: ArenaIndex): void;
+/**
+ * Removes an entry unless it keeps apart two runs of declarations that
+ * `revert-rule` tells apart. A transform that drops a node for a reason of its
+ * own removes it here.
+ *
+ * @param {BlockRecords} records
+ * @param {TokenLists} tokenLists
+ * @param {ArenaIndex} index a linked entry
+ * @return {boolean} whether the entry was removed
+ */
+export declare function removeUnlessSeparator(records: BlockRecords, tokenLists: TokenLists, index: ArenaIndex): boolean;
 /**
  * Moves the entry `earlier`, which already holds the joined content, to the
  * place of `later`, so the joined node takes the later position and keeps the

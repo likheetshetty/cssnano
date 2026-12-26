@@ -150,9 +150,11 @@ function entryHoldsNonAscii(records, context, index) {
  * @param {RunContext} context
  * @param {ArenaIndex} index
  * @param {CharsetScan} scan
+ * @param {boolean} [apart] whether the entry's container keeps its runs of
+ * declarations apart, so that a nested charset stays
  * @return {void}
  */
-export function charsetVisit(records, context, index, scan) {
+export function charsetVisit(records, context, index, scan, apart = false) {
   const record = records.entry(index);
   const isTop = records.links.parentOf(index) === records.root.index;
   if (
@@ -162,7 +164,7 @@ export function charsetVisit(records, context, index, scan) {
     if (scan.first === -1) scan.first = index;
     if (isTop) {
       scan.charsets.push(index);
-    } else {
+    } else if (!apart) {
       remove(records, index);
     }
   } else if (

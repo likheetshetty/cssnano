@@ -272,7 +272,7 @@ export function findGroup(
       const index = followers.length;
       const candidate = candidates[index];
       const later = /** @type {RuleRecord} */ (records.rule(candidate));
-      const claimed = claimedBy(shared, later, records);
+      const claimed = claimedBy(shared, later, mergeState);
       const previous = index ? candidates[index - 1] : second;
       if (
         !claimed ||
@@ -307,13 +307,13 @@ export function findGroup(
  *
  * @param {DeclarationRecord[]} shared
  * @param {RuleRecord} later
- * @param {BlockRecords} records
+ * @param {import('./mergeState.js').default} mergeState
  * @return {Set<ArenaIndex> | null}
  */
-function claimedBy(shared, later, records) {
+function claimedBy(shared, later, { records, tokenLists }) {
   return later.context !== -1
     ? null
-    : claimRepeats(shared, declarationsOf(records, later.index));
+    : claimRepeats(tokenLists, shared, declarationsOf(records, later.index));
 }
 
 /**

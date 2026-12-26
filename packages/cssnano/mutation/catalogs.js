@@ -176,6 +176,21 @@ export const catalogs = [
     test: true,
   },
   {
+    url: new URL('./merge/rules/mutation-catalog-rollback.js', import.meta.url),
+    test: true,
+  },
+  {
+    url: new URL(
+      './merge/duplicates/mutation-catalog-rollback.js',
+      import.meta.url
+    ),
+    test: true,
+  },
+  {
+    url: new URL('./merge/mutation-catalog-runs.js', import.meta.url),
+    test: true,
+  },
+  {
     url: new URL('./merge/rules/mutation-catalog-cache.js', import.meta.url),
     test: true,
   },

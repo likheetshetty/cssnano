@@ -2,8 +2,10 @@ import { DECLARATION, isRuleOrAtRuleKind, RULE } from './blockRecord.js';
 import { declarationIsEqual } from './declarations.js';
 import { appendChild, writeContainerContext } from './arenaEdits.js';
 import { receivingDeclarations } from './declarationCache.js';
+import { separatesDependentRuns } from './independence.js';
 
 /** @import {DeclarationRecord} from './declarationRecord.js' */
+/** @import {TokenLists} from './tokenLists.js' */
 /** @import {BlockRecords} from './blockRecords.js' */
 /** @import {BlockRecord, NodeEntry} from './blockRecord.js' */
 /** @import {RuleRecord} from './ruleRecord.js' */
@@ -46,6 +48,22 @@ export function remove(records, index) {
   ) {
     writeContainerContext(holder, -1);
   }
+}
+
+/**
+ * Removes an entry unless it keeps apart two runs of declarations that
+ * `revert-rule` tells apart. A transform that drops a node for a reason of its
+ * own removes it here.
+ *
+ * @param {BlockRecords} records
+ * @param {TokenLists} tokenLists
+ * @param {ArenaIndex} index a linked entry
+ * @return {boolean} whether the entry was removed
+ */
+export function removeUnlessSeparator(records, tokenLists, index) {
+  if (separatesDependentRuns(records, tokenLists, index)) return false;
+  remove(records, index);
+  return true;
 }
 
 /**

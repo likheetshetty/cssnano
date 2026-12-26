@@ -11,6 +11,7 @@ import { buildMergedRule } from './ruleRewrite.js';
 import { appendToDeclarations } from '../../ir/treeEdits.js';
 import { declarationKeys } from '../../ir/declarationCache.js';
 import { hasSameSelectors } from '../../ir/selectorReads.js';
+import { areIndependentContainers } from '../../ir/independence.js';
 
 /** @import {RuleRecord} from '../../ir/ruleRecord.js' */
 /** @import {ArenaIndex, BlockRecord} from '../../ir/blockRecord.js' */
@@ -57,7 +58,15 @@ export function mergeMatchingDeclarations(first, second, mergeState) {
  * @return {Placement | null}
  */
 export function mergeMatchingSelectors(first, second, mergeState) {
-  if (!hasSameSelectors(mergeState.records, first.index, second.index)) {
+  if (
+    !hasSameSelectors(mergeState.records, first.index, second.index) ||
+    !areIndependentContainers(
+      mergeState.records,
+      mergeState.tokenLists,
+      first.index,
+      second.index
+    )
+  ) {
     return null;
   }
   appendToDeclarations(mergeState, first.index, second.index);
@@ -90,6 +99,7 @@ export function mergeSharedDeclarations(
   );
   if (intersection.length === 0) return null;
   const filtered = filterRuleIntersections(
+    mergeState.tokenLists,
     intersection,
     firstDeclarations,
     declarationsOf(records, second.index)
