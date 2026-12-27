@@ -6,19 +6,34 @@ export const target = new URL(
 // node --test expands this glob; a directory path would resolve to a single
 // entry module instead of running every split test file.
 export const test = new URL(
-  '../../test/run/symbolTableReaders.test.js',
+  '../../test/{run/symbolTableReaders,postcss-reduce-idents/keyframes,postcss-reduce-idents/counterStyle}.test.js',
   import.meta.url
 ).href;
 
 export const mutations = [
   {
-    name: 'write the renamed declaration without its list',
-    find: '          writeValue(records, context, index, buffer.tokens());',
-    replace: '          writeValue(records, context, index, []);',
+    name: 'leave a renamed reference unwritten',
+    find: '          writeChanged(records, context, declaration, buffer);\n',
+    replace: '',
   },
   {
     name: 'write the renamed at-rule prelude without its list',
-    find: '          writePrelude(context, entry, [encodedIdent(encoded)]);',
-    replace: '          writePrelude(context, entry, []);',
+    find: '            writePrelude(context, entry, [encodedIdent(encoded)]);',
+    replace: '            writePrelude(context, entry, []);',
+  },
+  {
+    name: 'rename onto the name of a definition that keeps it',
+    find: '      if (!takesKeptName(referenced, cache, seen)) {',
+    replace: '      if (true) {',
+  },
+  {
+    name: 'forget the names references spell',
+    find: '            seen.add(name);\n',
+    replace: '',
+  },
+  {
+    name: 'forget the names custom properties spell',
+    find: 'for (const name of custom.idents) opaque.add(name);',
+    replace: '',
   },
 ];

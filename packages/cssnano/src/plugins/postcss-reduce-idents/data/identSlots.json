@@ -1,12 +1,4 @@
 {
-  "cssWideKeywords": [
-    "inherit",
-    "initial",
-    "revert",
-    "revert-layer",
-    "revert-rule",
-    "unset"
-  ],
   "aliases": {
     "-webkit-align-content": "align-content",
     "-webkit-align-items": "align-items",
@@ -104,7 +96,12 @@
   "counterStyle": {
     "properties": ["list-style", "list-style-type"],
     "descriptors": ["fallback", "speak-as", "system"],
-    "functionProperties": ["bookmark-label", "content", "copy-into"],
+    "functionProperties": [
+      "bookmark-label",
+      "content",
+      "copy-into",
+      "string-set"
+    ],
     "functions": {
       "counter()": [1],
       "counters()": [2],

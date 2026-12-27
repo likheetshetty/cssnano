@@ -1,17 +1,20 @@
 import cssnanoUtils from '#utils';
 import addToCache from './cache.js';
 import {
-  atRuleIdent,
+  atRuleNameToken,
   collectOpaqueIdents,
   encodedIdent,
-  tokenEdits,
+  takesKeptName,
   TokenType,
 } from './value.js';
+import {
+  editDeclaration,
+  readDeclaration,
+  writeChanged,
+} from './declarations.js';
 import { resolveAtRule, resolveProperty } from './slots.js';
 import {
   atRuleAt,
-  declaredValue,
-  declaredValueTokens,
   preludeListOf,
   preludeTextOf,
 } from '../../../ir/declaredText.js';
@@ -21,17 +24,18 @@ import {
   DECLARATION,
 } from '../../../ir/blockRecord.js';
 import { writePrelude } from '../../../ir/rawEdits.js';
-import { writeValue } from '../../../ir/valueEdits.js';
-import { ValueBuffer } from '../../../values/valueBuffer.js';
 
 /** @import {ArenaIndex} from '../../../ir/blockRecord.js' */
 /** @import {BlockRecords} from '../../../ir/blockRecords.js' */
 /** @import {RunContext} from '../../../run/runContext.js' */
+/** @import {ValueBuffer} from '../../../values/valueBuffer.js' */
+/** @import {CustomPropertyNames, ReadDeclaration} from './declarations.js' */
 /** @typedef {import('@csstools/css-tokenizer').CSSToken} CSSToken */
 
 /**
  * Name the slots of an at-rule-defined name: where it is defined, what
- * references it, and which keywords are not names.
+ * references it, which keywords are not names, and whether a string can spell
+ * a name.
  *
  * @typedef {{
  *   atRule: string,
@@ -40,6 +44,7 @@ import { ValueBuffer } from '../../../values/valueBuffer.js';
  *   functionProperties?: Set<string>,
  *   functions?: Map<string, number[]>,
  *   descriptors?: Set<string>,
+ *   stringNames?: boolean,
  * }} AtRuleSymbols
  */
 
@@ -47,17 +52,30 @@ import { ValueBuffer } from '../../../values/valueBuffer.js';
  * Rename the names an at-rule defines and declaration values reference,
  * such as `@keyframes` names. Rename only when definition and reference
  * occur in the same document; names are case-sensitive custom identifiers.
+ * Rename nothing when a new name would match a definition or reference that
+ * keeps its own.
+ * A name that is quoted anywhere is never renamed.
  *
  * @param {AtRuleSymbols} slots
  * @param {(value: string, index: number) => string} encoder
  */
 export default function atRuleReducer(
-  { atRule, reserved, properties, functionProperties, functions, descriptors },
+  {
+    atRule,
+    reserved,
+    properties,
+    functionProperties,
+    functions,
+    descriptors,
+    stringNames = false,
+  },
   encoder
 ) {
   const cache = new Map();
   /** @type {{name: string, rule: ArenaIndex}[]} */
   let atRules = [];
+  /** @type {Set<string>} */
+  let quotedNames = new Set();
   /** @type {{index: ArenaIndex, property: string, functionProperty: boolean}[]} */
   let references = [];
 
@@ -71,11 +89,15 @@ export default function atRuleReducer(
       const entry = records.entry(index);
       if (entry.kind === AT_RULE_BLOCK || entry.kind === AT_RULE_STATEMENT) {
         if (resolveAtRule(entry.name) === atRule) {
-          const name = atRuleIdent(preludeListOf(context.tokenLists, entry));
-          if (
-            name !== undefined &&
-            !reserved.has(cssnanoUtils.asciiLowerCase(name))
-          ) {
+          const token = atRuleNameToken(
+            preludeListOf(context.tokenLists, entry)
+          );
+          if (token === undefined) return;
+          const name = token[4].value;
+          if (token[0] === TokenType.String) {
+            quotedNames.add(name);
+            atRules.push({ name, rule: index });
+          } else if (!reserved.has(cssnanoUtils.asciiLowerCase(name))) {
             addToCache(name, encoder, cache);
             atRules.push({ name, rule: index });
           }
@@ -101,63 +123,68 @@ export default function atRuleReducer(
     /**
      * @param {BlockRecords} records
      * @param {RunContext} context
+     * @param {CustomPropertyNames} custom
      */
-    transform(records, context) {
+    transform(records, context, custom) {
       const { tokenLists } = context;
       const defined = new Set(atRules.map((entry) => entry.name));
-      const opaque = new Set();
-      /** @type {Map<ArenaIndex, readonly CSSToken[]>} */
-      const parsedValues = new Map();
-      /** @type {Map<ArenaIndex, string>} */
-      const values = new Map();
-      for (const { index } of references) {
-        const record =
-          /** @type {import('../../../ir/declarationRecord.js').DeclarationRecord} */ (
-            records.entry(index)
-          );
-        const value = declaredValue(tokenLists, record);
-        const parsedTokens = declaredValueTokens(tokenLists, record, value);
-        values.set(index, value);
-        parsedValues.set(index, parsedTokens);
-        collectOpaqueIdents(value, opaque, parsedTokens);
+      const opaque = new Set(quotedNames);
+      for (const name of custom.idents) opaque.add(name);
+      if (stringNames) {
+        for (const name of custom.strings) opaque.add(name);
+      }
+      const reads = references.map(({ index, functionProperty }) => ({
+        functionProperty,
+        declaration: readDeclaration(index, records, tokenLists),
+      }));
+      for (const {
+        declaration: { tokens },
+      } of reads) {
+        collectOpaqueIdents(tokens, opaque);
+        if (stringNames) {
+          for (const token of tokens) {
+            if (token[0] === TokenType.String) opaque.add(token[4].value);
+          }
+        }
       }
       const referenced = new Set();
-      for (const { index, functionProperty } of references) {
-        const parsedTokens = /** @type {readonly CSSToken[]} */ (
-          parsedValues.get(index)
-        );
-        const value = /** @type {string} */ (values.get(index));
-        const edits = tokenEdits(
-          parsedTokens,
+      const seen = new Set(defined);
+      for (const name of opaque) seen.add(name);
+      /** @type {{declaration: ReadDeclaration, buffer: ValueBuffer | undefined}[]} */
+      const rewrites = [];
+      for (const { declaration, functionProperty } of reads) {
+        const buffer = editDeclaration(
+          declaration,
           (token, position) => {
             if (token[0] !== TokenType.Ident) return;
             if (position !== (functionProperty ? 'argument' : 'bare')) return;
             const name = token[4].value;
+            seen.add(name);
             if (!defined.has(name) || opaque.has(name)) return;
             referenced.add(name);
             return encodedIdent(cache.get(name));
           },
           functionProperty ? functions : undefined
         );
-        if (edits.length === 0) continue;
-        const buffer = new ValueBuffer(value, undefined, parsedTokens);
-        buffer.replaceRanges(edits);
-        // Keep the raw of a value that renaming left as it was.
-        if (buffer.text() !== value) {
-          writeValue(records, context, index, buffer.tokens());
-        }
+        rewrites.push({ declaration, buffer });
       }
-      for (const { name, rule } of atRules) {
-        const encoded = cache.get(name);
-        const entry = atRuleAt(records, rule);
-        if (
-          referenced.has(name) &&
-          encoded !== preludeTextOf(tokenLists, entry)
-        ) {
-          writePrelude(context, entry, [encodedIdent(encoded)]);
+      if (!takesKeptName(referenced, cache, seen)) {
+        for (const { declaration, buffer } of rewrites) {
+          writeChanged(records, context, declaration, buffer);
+        }
+        for (const { name, rule } of atRules) {
+          const encoded = cache.get(name);
+          const entry = atRuleAt(records, rule);
+          if (
+            referenced.has(name) &&
+            encoded !== preludeTextOf(tokenLists, entry)
+          ) {
+            writePrelude(context, entry, [encodedIdent(encoded)]);
+          }
         }
       }
       atRules = [];
+      quotedNames = new Set();
       references = [];
     },
   };

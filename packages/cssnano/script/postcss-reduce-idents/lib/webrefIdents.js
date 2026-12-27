@@ -8,7 +8,6 @@ import {
 } from './webrefIdentsGrammar.js';
 import {
   grammarsByName,
-  cssWideKeywords,
   serializeJson,
   sortedByName,
 } from '../../../../../util/webref/webref.js';
@@ -31,7 +30,6 @@ import {
  * @typedef {import('../../../../../util/webref/webref.js').WebrefData} WebrefData
  *
  * @typedef {object} IdentSlots
- * @property {string[]} cssWideKeywords Keywords no custom identifier can be,
  * whatever the property.
  * @property {Map<string, string>} aliases Vendor prefixed spelling to the
  * property it aliases.
@@ -120,6 +118,12 @@ export function buildIdentSlots({ properties, atrules, types, functions }) {
   const { counterFunctions, counterStyleFunctions } =
     counterFunctionSlots(functions);
 
+  // Name `string-set` by hand: webref spells it with a bare `<string>`, so its
+  // counter functions are unreachable from the grammar.
+  const unreachableFunctionProperties = reachByProperty.has('string-set')
+    ? ['string-set']
+    : [];
+
   // A grid name is defined either in a gridline name list, `[header]`, or in
   // the strings of `grid-template-areas`
   const gridTemplateProperties = new Set([
@@ -147,7 +151,6 @@ export function buildIdentSlots({ properties, atrules, types, functions }) {
   );
 
   return {
-    cssWideKeywords: cssWideKeywords({ properties }),
     aliases: new Map(sortedByName(aliases)),
     atRules: {
       keyframes: unprefixedAtRule(atrules, 'keyframes'),
@@ -160,7 +163,12 @@ export function buildIdentSlots({ properties, atrules, types, functions }) {
     counterStyle: {
       properties: counterStyleProperties,
       descriptors: counterStyleDescriptors.map((descriptor) => descriptor.name),
-      functionProperties: propertiesWhere(takesOneOf(counterStyleFunctions)),
+      functionProperties: [
+        ...new Set([
+          ...propertiesWhere(takesOneOf(counterStyleFunctions)),
+          ...unreachableFunctionProperties,
+        ]),
+      ].toSorted(),
       functions: counterStyleFunctions,
       reservedKeywords: keywordsOfSyntaxes(grammars, [
         ...counterStyleProperties.map((name) => grammars.get(`'${name}'`)),
@@ -172,9 +180,7 @@ export function buildIdentSlots({ properties, atrules, types, functions }) {
       functionProperties: [
         ...new Set([
           ...propertiesWhere(takesOneOf(counterFunctions)),
-          // Name `string-set` here: webref spells it with a bare `<string>`,
-          // so its `counter()` is unreachable from the grammar.
-          ...(reachByProperty.has('string-set') ? ['string-set'] : []),
+          ...unreachableFunctionProperties,
         ]),
       ].toSorted(),
       functions: counterFunctions,
@@ -199,7 +205,6 @@ export function buildIdentSlots({ properties, atrules, types, functions }) {
  */
 export function serialize(data) {
   return serializeJson({
-    cssWideKeywords: data.cssWideKeywords,
     aliases: Object.fromEntries(data.aliases),
     atRules: data.atRules,
     keyframes: data.keyframes,

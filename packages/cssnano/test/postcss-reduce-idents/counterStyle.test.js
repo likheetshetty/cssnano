@@ -208,3 +208,74 @@ describe('Counter style', () => {
     )
   );
 });
+
+describe('Counter style names that keep their spelling', () => {
+  test(
+    'are not taken by renaming while an undefined reference spells one, so nothing is renamed',
+    passthroughCSS(
+      '@counter-style foo{system:cyclic;symbols:x}.x{list-style:foo}.y{list-style:a}'
+    )
+  );
+
+  test(
+    'are not taken by renaming while a counter() style argument spells one, so nothing is renamed',
+    passthroughCSS(
+      '@counter-style foo{system:cyclic;symbols:x}.x{list-style:foo}.y{content:counter(n,a)}'
+    )
+  );
+
+  test(
+    'do not include the counter that counter() names',
+    processCSS(
+      '@counter-style foo{system:cyclic;symbols:x}.x{list-style:foo}.y{content:counter(a)}',
+      '@counter-style a{system:cyclic;symbols:x}.x{list-style:a}.y{content:counter(a)}'
+    )
+  );
+
+  test(
+    'do not include a name that is itself renamed',
+    processCSS(
+      '@counter-style foo{system:cyclic;symbols:x}@counter-style a{system:cyclic;symbols:y}.x{list-style:foo}.y{list-style:a}',
+      '@counter-style a{system:cyclic;symbols:x}@counter-style b{system:cyclic;symbols:y}.x{list-style:a}.y{list-style:b}'
+    )
+  );
+
+  test(
+    'are not taken by renaming while an unreferenced definition has one, so nothing is renamed',
+    passthroughCSS(
+      '@counter-style long{system:cyclic;symbols:x}@counter-style a{system:cyclic;symbols:y}ol{list-style:long}'
+    )
+  );
+
+  test(
+    'are not taken by renaming while a var() fallback spells one, so nothing is renamed',
+    passthroughCSS(
+      '@counter-style long{system:cyclic;symbols:x}@counter-style a{system:cyclic;symbols:y}ol{list-style:long;list-style-type:var(--x,a)}'
+    )
+  );
+});
+
+test(
+  'Counter style names are renamed beside a string marker of the same text',
+  processCSS(
+    '@counter-style long{system:cyclic;symbols:x}ol{list-style:long}ul{list-style-type:"long"}',
+    '@counter-style a{system:cyclic;symbols:x}ol{list-style:a}ul{list-style-type:"long"}'
+  )
+);
+
+describe('Counter style names outside its own slots', () => {
+  test(
+    'are not taken by renaming while a custom property spells one, so nothing is renamed',
+    passthroughCSS(
+      '@counter-style foo{system:cyclic;symbols:x}.x{list-style:foo}.y{--s:a;list-style:var(--s)}'
+    )
+  );
+
+  test(
+    'are renamed in string-set',
+    processCSS(
+      '@counter-style foo{system:cyclic;symbols:x}.x{list-style:foo}.y{string-set:t counter(n,foo)}',
+      '@counter-style a{system:cyclic;symbols:x}.x{list-style:a}.y{string-set:t counter(n,a)}'
+    )
+  );
+});

@@ -86,6 +86,13 @@ export const catalogs = [
   },
   {
     url: new URL(
+      './postcss-reduce-idents/mutation-catalog-substituted-names.js',
+      import.meta.url
+    ),
+    test: true,
+  },
+  {
+    url: new URL(
       './postcss-merge-idents/mutation-catalog-rewrite-writer.js',
       import.meta.url
     ),
@@ -180,6 +187,26 @@ export const catalogs = [
     test: true,
   },
   {
+    url: new URL('./merge/rules/mutation-catalog-scan.js', import.meta.url),
+    suites: mergeRulesSuites,
+    test: true,
+  },
+  {
+    url: new URL('./merge/rules/mutation-catalog-rollback.js', import.meta.url),
+    test: true,
+  },
+  {
+    url: new URL(
+      './merge/duplicates/mutation-catalog-rollback.js',
+      import.meta.url
+    ),
+    test: true,
+  },
+  {
+    url: new URL('./merge/mutation-catalog-runs.js', import.meta.url),
+    test: true,
+  },
+  {
     url: new URL('./merge/rules/mutation-catalog-cache.js', import.meta.url),
     test: true,
   },
@@ -249,7 +276,10 @@ const catalogUrl = (path) => new URL(path, import.meta.url);
 const mergeRules = {
   check: 'test',
   allowUnkilled: false,
-  catalogs: [catalogUrl('./merge/rules/mutation-catalog.js')],
+  catalogs: [
+    catalogUrl('./merge/rules/mutation-catalog.js'),
+    catalogUrl('./merge/rules/mutation-catalog-scan.js'),
+  ],
 };
 const mergeRulesOracle = {
   check: 'oracle',
@@ -294,6 +324,17 @@ const mergeLinks = {
   ],
 };
 
+// The rollback mutants must all die under the tests of what they guard.
+const mergeRollback = {
+  check: 'test',
+  allowUnkilled: false,
+  catalogs: [
+    catalogUrl('./merge/mutation-catalog-runs.js'),
+    catalogUrl('./merge/rules/mutation-catalog-rollback.js'),
+    catalogUrl('./merge/duplicates/mutation-catalog-rollback.js'),
+  ],
+};
+
 export const groups = {
   'merge-rules': [mergeRules],
   'merge-rules-oracle': [mergeRulesOracle],
@@ -302,6 +343,7 @@ export const groups = {
   'merge-cache': [mergeCache],
   'merge-move-check': [mergeMoveCheck],
   'merge-links': [mergeLinks],
+  'merge-rollback': [mergeRollback],
   merge: [
     mergeRules,
     mergeDuplicates,
@@ -309,5 +351,6 @@ export const groups = {
     mergeCache,
     mergeMoveCheck,
     mergeLinks,
+    mergeRollback,
   ],
 };
