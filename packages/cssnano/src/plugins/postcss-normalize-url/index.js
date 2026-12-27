@@ -1,5 +1,6 @@
 import { TokenType } from '@csstools/css-tokenizer';
 import cssnanoUtils from '#utils';
+import { setsCustomProperty } from '../../ir/propertyName.js';
 import { stringToken } from '../../values/tokenConstructors.js';
 import { escapeForString, normalizeUrlTokenValue } from './urls.js';
 
@@ -312,15 +313,16 @@ const namespacePart = { buffer: reduceNamespaceUrls };
 const supportsPart = { buffer: reduceValue };
 
 /**
- * The stage for one run. Its value reducer serves every declaration, and its
- * prelude reducers serve the import, namespace and supports at-rules, which
- * the walk reads without comments.
+ * The stage for one run. Its value reducer serves every declaration but those
+ * that set a custom property. Its prelude reducers serve the import, namespace
+ * and supports at-rules, which the walk reads without comments.
  *
  * @return {Stage}
  */
 function urlStage() {
   return {
-    forProperty: () => reduceValue,
+    forProperty: (property) =>
+      setsCustomProperty(property) ? null : reduceValue,
     forAtRule(name) {
       switch (asciiLowerCase(name)) {
         case 'import':

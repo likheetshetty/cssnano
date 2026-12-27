@@ -45,3 +45,16 @@ export function isAllName(prop) {
     propertyNameKey(prop) === 'all'
   );
 }
+
+/**
+ * Whether a declaration gives a custom property its value: the custom property
+ * itself, or the `initial-value` of an `@property`. A style query or a script
+ * may compare that value as text, so a shorter spelling can change the result.
+ *
+ * @param {string} prop
+ * @return {boolean}
+ */
+export function setsCustomProperty(prop) {
+  const name = propertyNameKey(prop);
+  return name.startsWith('--') || name === 'initial-value';
+}

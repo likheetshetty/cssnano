@@ -2,6 +2,7 @@
 /** @import {PositionValue, TokenEdit} from './lib/positions.js' */
 /** @import {ValueBuffer} from '../../values/valueBuffer.js' */
 import cssnanoUtils from '#utils';
+import { setsCustomProperty } from '../../ir/propertyName.js';
 import isKnownColor from './isKnownColor.js';
 import {
   applyTokenEdits,
@@ -331,12 +332,15 @@ function reduce(buffer) {
 
 /**
  * The stage keeps no state between values. It reads every property, as
- * gradients can appear in any of them.
+ * gradients can appear in any of them, except that the value of a custom
+ * property stays as written.
  *
  * @satisfies {import('../../run/host.js').StageEntry}
  */
 const minifyGradients = {
-  create: () => ({ forProperty: () => reduce }),
+  create: () => ({
+    forProperty: (property) => (setsCustomProperty(property) ? null : reduce),
+  }),
 };
 
 export { minifyGradients as default };

@@ -10,6 +10,7 @@ import {
 } from './lib/ieHack.js';
 import { stringToken } from '../../values/tokenConstructors.js';
 import { whitespace } from '../../values/punctuationTokens.js';
+import { setsCustomProperty } from '../../ir/propertyName.js';
 
 /** @import {CSSToken} from '@csstools/css-tokenizer' */
 /** @import {TokenEdit} from '../../values/valueBuffer.js' */
@@ -219,7 +220,7 @@ const trimGridValue = valueReducer(true);
  */
 const valueStage = {
   forProperty(property) {
-    if (property.startsWith('--')) return null;
+    if (setsCustomProperty(property)) return null;
     return gridRowsPropertyRegex.test(property) ? trimGridValue : trimValue;
   },
 };

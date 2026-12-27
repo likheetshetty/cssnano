@@ -3,6 +3,8 @@ better gzip (GNU zip) compression. Can also remove linebreaks which are inserted
 aesthetic purposes. If you prefer single quotes, you can set
 `preferredQuote: 'single'` instead.
 
+Custom properties (`--*`) and the `initial-value` of an `@property` keep their value as written.
+
 ## Options
 
 Set options under `normalizeString` in the cssnano configuration.

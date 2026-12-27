@@ -1,5 +1,6 @@
 import { TokenType } from '@csstools/css-tokenizer';
 import cssnanoUtils from '#utils';
+import { setsCustomProperty } from '../../ir/propertyName.js';
 import { stringToken } from '../../values/tokenConstructors.js';
 
 /** @import {AtRulePart, Reducer, Stage, StageEntry} from '../../run/host.js' */
@@ -323,8 +324,8 @@ function stringEdits(input, preferredQuote) {
 
 /**
  * The stage for one run. Its text reducers serve selectors and at-rule
- * preludes, and its value reducer serves every declaration. The walk leaves
- * `@charset` out, since it names an encoding.
+ * preludes, and its value reducer serves every declaration but those that set a
+ * custom property. The walk leaves `@charset` out, since it names an encoding.
  *
  * @param {Options} opts
  * @return {Stage}
@@ -342,7 +343,8 @@ function stringStage(opts) {
   /** @type {AtRulePart} */
   const atRulePart = { buffer: reduceStrings };
   return {
-    forProperty: () => reduceStrings,
+    forProperty: (property) =>
+      setsCustomProperty(property) ? null : reduceStrings,
     // The strings of a container query are in its style() queries, which
     // compare the quotes too.
     forAtRule: (name) => (name === 'container' ? null : atRulePart),

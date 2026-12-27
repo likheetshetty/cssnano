@@ -14,6 +14,11 @@ test(
   passthroughCSS('background:linear-gradiеnt(red,blue)')
 );
 
+test(
+  'should keep the gradient of a custom property, since a style() query or a script may compare it',
+  passthroughCSS('a{--fade:linear-gradient(to bottom,red,blue)}')
+);
+
 describe('Linear gradient direction conversion', () => {
   test(
     'linear: should convert "to top" to 0deg',

@@ -23,3 +23,10 @@ test(
     'a{color:if(media(print):#000;else:blue)}'
   )
 );
+
+test(
+  'the initial-value of an @property keeps its quotes, as a style() query that tests the property does',
+  passthroughCSS(
+    `@property --theme{syntax:"*";inherits:true;initial-value:'x'}@container style(--theme:'x'){a{top:0}}`
+  )
+);

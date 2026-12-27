@@ -27,3 +27,10 @@ test(
   'should not alter custom property values containing var() while trimming colon space',
   processCSS('h1{--custom: var(  --other  )}', 'h1{--custom:var(  --other  )}')
 );
+
+test(
+  'should keep the spaces of an initial-value, since a style() query may compare them',
+  passthroughCSS(
+    '@property --list{syntax:"*";inherits:true;initial-value:a , b}'
+  )
+);

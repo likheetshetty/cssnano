@@ -1,5 +1,7 @@
 Unquotes `url()` values and trims surrounding whitespace. The URL (Uniform Resource Locator) itself is left byte-identical: removing dot segments or duplicate slashes, decoding percent-escapes or stripping a trailing dot from the host does not give the same resource on every server.
 
+Custom properties (`--*`) and the `initial-value` of an `@property` keep their value as written.
+
 ## Security
 
 This package optimizes `url()` values for output size. It does not provide URL validation, sanitization, or security-policy enforcement.

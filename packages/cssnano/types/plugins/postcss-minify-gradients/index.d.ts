@@ -23,13 +23,14 @@ export type ColorStop = {
 declare function reduce(buffer: ValueBuffer): void;
 /**
  * The stage keeps no state between values. It reads every property, as
- * gradients can appear in any of them.
+ * gradients can appear in any of them, except that the value of a custom
+ * property stays as written.
  *
  * @satisfies {import('../../run/host.js').StageEntry}
  */
 declare const minifyGradients: {
     create: () => {
-        forProperty: () => typeof reduce;
+        forProperty: (property: string) => typeof reduce | null;
     };
 };
 export { minifyGradients as default };

@@ -116,7 +116,7 @@ export declare const defaultPluginEntries: readonly [readonly [{
     readonly optionKeys: readonly ["removeAll", "remove"];
 }], [{
     create: () => {
-        forProperty: () => (buffer: import("../values/valueBuffer.js").ValueBuffer) => void;
+        forProperty: (property: string) => ((buffer: import("../values/valueBuffer.js").ValueBuffer) => void) | null;
     };
 }, "minifyGradients", {
     optionKeys: never[];

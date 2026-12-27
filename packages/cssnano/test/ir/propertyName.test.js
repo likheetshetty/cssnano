@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isAllName, propertyNameKey } from '../../src/ir/propertyName.js';
+import {
+  isAllName,
+  propertyNameKey,
+  setsCustomProperty,
+} from '../../src/ir/propertyName.js';
 
 test('propertyNameKey gives names that differ only by ASCII case one key', () => {
   assert.equal(propertyNameKey('COLOR'), propertyNameKey('color'));
@@ -40,4 +44,18 @@ test('isAllName rejects a longer name that starts with all', () => {
 
 test('isAllName rejects a custom property named like the all shorthand', () => {
   assert.equal(isAllName('--all'), false);
+});
+
+test('setsCustomProperty tells whether a declaration gives a custom property its value', () => {
+  const names = {
+    '--a': true,
+    '\\--a': true,
+    'initial-value': true,
+    'Initial-Value': true,
+    '-webkit-mask': false,
+    color: false,
+  };
+  for (const [name, expected] of Object.entries(names)) {
+    assert.strictEqual(setsCustomProperty(name), expected, name);
+  }
 });

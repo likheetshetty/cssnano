@@ -23,4 +23,13 @@ export declare function propertyNameKey(prop: string): string;
  * @return {boolean}
  */
 export declare function isAllName(prop: string): boolean;
+/**
+ * Whether a declaration gives a custom property its value: the custom property
+ * itself, or the `initial-value` of an `@property`. A style query or a script
+ * may compare that value as text, so a shorter spelling can change the result.
+ *
+ * @param {string} prop
+ * @return {boolean}
+ */
+export declare function setsCustomProperty(prop: string): boolean;
 //# sourceMappingURL=propertyName.d.ts.map

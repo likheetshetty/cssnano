@@ -4,6 +4,7 @@ import {
   hasPotentialMathFunction,
 } from 'postcss-calc/reduce-tokens';
 import cssnanoUtils from '#utils';
+import { setsCustomProperty } from '../../ir/propertyName.js';
 
 const { asciiLowerCase } = cssnanoUtils;
 
@@ -139,7 +140,7 @@ function calcStage(options) {
         }
       : undefined,
     selector: options.selectors ? reduceCalcTokens(options, true) : undefined,
-    forProperty: () => value,
+    forProperty: (property) => (setsCustomProperty(property) ? null : value),
   };
 }
 

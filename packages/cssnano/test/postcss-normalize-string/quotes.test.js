@@ -213,3 +213,8 @@ test(
     preferredQuote: 'single',
   })
 );
+
+test(
+  'should keep the quotes of a custom property, since a style() query or a script may compare them',
+  passthroughCSS("a{--theme:'x'}")
+);
