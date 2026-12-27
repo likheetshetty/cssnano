@@ -30,7 +30,7 @@ describe('An <integer> written with a dot or an exponent is invalid, so it is ke
     ['-ms-grid-row-span', '2.0'],
     ['z-index', 'var(--a,1.0)'],
     ['z-index', 'env(a,1.0)'],
-    ['z-index', 'if(style(--a:b):1.0;else:2.0)'],
+    ['z-index', 'if(media(print):1.0;else:2.0)'],
     ['z-index', 'var(--a,var(--b,1.0))'],
     ['animation-timing-function', 'steps(var(--a,2.0))'],
     ['math-depth', 'add(1.0)'],

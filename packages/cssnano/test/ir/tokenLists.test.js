@@ -27,6 +27,26 @@ test('textLength of an earlier list is unchanged by a later push', () => {
   assert.strictEqual(lists.textLength(first), '10px'.length);
 });
 
+test('holdsStyleQuery of a list tells whether it holds a style() query', () => {
+  const lists = new TokenLists();
+  const values = {
+    'style(--x: a)': true,
+    'not STYLE(--x)': true,
+    'if(style(--x: a): red; else: blue)': true,
+    'st\\79le(--x)': true,
+    'if(media(print): red; else: blue)': false,
+    style: false,
+    '"style(--x)"': false,
+  };
+  for (const [value, expected] of Object.entries(values)) {
+    assert.strictEqual(
+      lists.holdsStyleQuery(lists.push(tokenize(value))),
+      expected,
+      `holdsStyleQuery for ${value}`
+    );
+  }
+});
+
 test('mayHoldRevertRule of a list tells whether it holds the keyword', () => {
   const lists = new TokenLists();
   const values = {

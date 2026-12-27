@@ -65,6 +65,12 @@ export class TokenLists {
    */
   #commentStarts = [];
   /**
+   * Whether each list holds a `style()` query.
+   *
+   * @type {boolean[]}
+   */
+  #styleQueries = [];
+  /**
    * Whether each list may give the `revert-rule` keyword: it holds it, also
    * inside `var()` or `if()`, or a substitution that may produce it. The fact
    * goes wherever the value goes.
@@ -86,6 +92,7 @@ export class TokenLists {
   push(tokens) {
     let length = 0;
     let commentStart = false;
+    let styleQuery = false;
     let revertRule = false;
     let attr = false;
     // The last character of the text so far, since `/*` can span two tokens.
@@ -98,6 +105,7 @@ export class TokenLists {
         const name = asciiLowerCase(token[4].value);
         if (maySubstituteKeyword(name, attr)) revertRule = true;
         if (name === 'attr') attr = true;
+        if (name === 'style') styleQuery = true;
       }
       if (text.length === 0) continue;
       if (text.includes('/*') || (last === '/' && text[0] === '*')) {
@@ -107,6 +115,7 @@ export class TokenLists {
     }
     this.#textLengths.push(length);
     this.#commentStarts.push(commentStart);
+    this.#styleQueries.push(styleQuery);
     this.#revertRules.push(revertRule);
     if (revertRule) this.#anyMayHoldRevertRule = true;
     return /** @type {TokenListId} */ (this.#lists.push(tokens) - 1);
@@ -126,6 +135,14 @@ export class TokenLists {
    */
   holdsCommentStart(index) {
     return this.#commentStarts[index];
+  }
+
+  /**
+   * @param {TokenListId} index an index that `push` returned
+   * @return {boolean} whether the list holds a `style()` query
+   */
+  holdsStyleQuery(index) {
+    return this.#styleQueries[index];
   }
 
   /**

@@ -248,8 +248,10 @@ export function visitDeclaration(plans, records, run, context, index) {
     removeImportantComments(records, index, comments);
   }
   const escaped = withBlockEscape(records, run, index, id);
+  // A style query compares tokens, and what it tests may be set outside the
+  // stylesheet, so no stage may respell a query.
   let result =
-    entry.plan === null
+    entry.plan === null || run.tokenLists.holdsStyleQuery(escaped)
       ? escaped
       : foldList(entry, escaped, context, run, index);
   if (escaped !== id && result !== escaped) {
